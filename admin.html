@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin Pro — M&L (Dark)</title>
+
+  <!-- Librerías -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#07111a; --panel:#0b1220; --muted:#9fb7d8; --accent:#10b981; --glass:rgba(255,255,255,0.03);
+    }
+    html,body{height:100%; margin:0; font-family:Inter,Arial, sans-serif; background:linear-gradient(180deg,#050812 0%,#07111a 100%); color:#e6eef8;}
+    .app{display:flex; height:100vh; gap:18px; padding:18px;}
+    aside{width:260px; background:linear-gradient(180deg,var(--panel),#06121a); border-radius:12px; padding:18px; box-shadow:0 10px 30px rgba(2,6,23,0.6); display:flex; flex-direction:column; gap:12px;}
+    aside .brand{font-weight:800; font-size:18px;}
+    nav .nav-item{display:flex; gap:10px; align-items:center; padding:10px 12px; border-radius:8px; cursor:pointer; color:var(--muted);}
+    nav .nav-item.active{background:#061826; color:white;}
+    .content{flex:1; display:flex; flex-direction:column;}
+    .header{display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px;}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent); padding:14px; border-radius:10px; border:1px solid rgba(255,255,255,0.03);}
+    .flex{display:flex; gap:12px; align-items:center;}
+    input,select,textarea,button{background:#071822; border:1px solid rgba(255,255,255,0.04); color:var(--muted); padding:8px; border-radius:8px;}
+    input::placeholder, textarea::placeholder{color:rgba(159,183,216,0.45);}
+    .btn{padding:8px 12px; border-radius:8px; cursor:pointer;}
+    .btn-primary{background:var(--accent); color:#02120c; font-weight:700; border:none;}
+    .btn-ghost{background:transparent; border:1px solid rgba(255,255,255,0.04); color:var(--muted);}
+    table{width:100%; border-collapse:collapse;}
+    th,td{padding:8px 10px; font-size:13px; color:var(--muted); border-bottom:1px solid rgba(255,255,255,0.02);}
+    th{color:#cfe9ff; text-align:left;}
+    img.preview{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid rgba(255,255,255,0.03);}
+    .images-grid{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;}
+    .muted{color:var(--muted);}
+    .footer-actions{display:flex; gap:8px; align-items:center;}
+    label{display:block; margin-top:8px; color:var(--muted); font-size:13px;}
+    .row { display:flex; gap:8px; align-items:center; }
+    @media (max-width:900px){
+      aside{display:none;}
+      .app{padding:10px;}
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside>
+    <div class="brand">🛠 ADMIN PRO — M&L</div>
+    <div class="muted">Panel separado — Dark</div>
+
+    <nav id="admin-nav">
+      <div class="nav-item active" data-tab="tab-list">📋 Productos</div>
+      <div class="nav-item" data-tab="tab-new">✚ Crear</div>
+      <div class="nav-item" data-tab="tab-inv">📦 Inventario</div>
+      <div class="nav-item" data-tab="tab-images">🖼 Imágenes</div>
+      <div class="nav-item" data-tab="tab-import">📥 Importar</div>
+      <div class="nav-item" data-tab="tab-export">📤 Exportar</div>
+      <div style="flex:1"></div>
+      <div class="nav-item" id="btn-logout">🔒 Cerrar</div>
+    </nav>
+
+    <div style="margin-top:8px;">
+      <div class="muted" style="font-size:13px">Conectado a:</div>
+      <div style="font-weight:700; margin-top:6px">Supabase</div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <div class="content">
+    <div class="header">
+      <div style="display:flex; gap:12px; align-items:center;">
+        <input id="admin-search" placeholder="Buscar por nombre, código, categoría..." style="width:420px;">
+        <select id="admin-filtro-categoria"><option value="">Todas categorías</option></select>
+        <div id="admin-count" class="muted">Mostrando 0</div>
+      </div>
+
+      <div class="flex">
+        <button class="btn btn-ghost" id="prev-page">◀</button>
+        <button class="btn btn-ghost" id="next-page">▶</button>
+        <button class="btn btn-primary" id="btn-refresh">Refresh</button>
+      </div>
+    </div>
+
+    <!-- TAB: LIST -->
+    <div id="tab-list" class="card" style="display:block;">
+      <table>
+        <thead>
+          <tr>
+            <th>Img</th><th>Nombre</th><th>Código</th><th>Categoría</th><th>Tallas</th><th>Colores</th><th style="text-align:right">Precio</th><th style="text-align:center">Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="admin-tbody"></tbody>
+      </table>
+    </div>
+
+    <!-- TAB: NEW -->
+    <div id="tab-new" class="card" style="display:none; margin-top:12px;">
+      <div style="display:grid; grid-template-columns:1fr 320px; gap:12px;">
+        <div>
+          <label>Tipo de prenda</label>
+          <select id="tipo_prenda" onchange="actualizarModelos()">
+            <option value="">Seleccione...</option>
+            <option value="sudadera">sudadera</option>
+            <option value="polera">polera</option>
+            <option value="polo">polo</option>
+            <option value="buzo">buzo</option>
+            <option value="jogger">jogger</option>
+            <option value="casaca">casaca</option>
+            <option value="jean">jean</option>
+            <option value="personalizado">personalizado</option>
+          </select>
+
+          <label>Modelo</label>
+          <select id="modelo"><option value="">Seleccione tipo primero...</option></select>
+
+          <label>Diseño</label>
+          <select id="diseno" onchange="mostrarSubdiseno()">
+            <option value="">Seleccione...</option>
+            <option value="sin_diseño">sin_diseño</option>
+            <option value="con_diseño">con_diseño</option>
+          </select>
+
+          <div id="contenedor_subdiseno" style="display:none;">
+            <label>Subdiseño</label>
+            <select id="subdiseno">
+              <option value="">Seleccione...</option>
+              <option value="diseño_grande">diseño_grande</option>
+              <option value="diseño_pequeño">diseño_pequeño</option>
+            </select>
+          </div>
+
+          <label>Color de prenda</label>
+          <select id="color_prenda">
+            <option value="">Seleccione...</option>
+            <option>gargola</option><option>beige</option><option>arena</option><option>plomo</option>
+            <option>café</option><option>chocolate</option><option>negro</option><option>rojo</option>
+            <option>verde pino</option><option>topo</option>
+          </select>
+
+          <label>Género</label>
+          <select id="genero">
+            <option value="">Seleccione...</option>
+            <option value="varon">varon</option><option value="dama">dama</option><option value="unisex">unisex</option>
+          </select>
+
+          <label>Talla</label>
+          <select id="talla">
+            <option value="">Seleccione...</option>
+            <option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option><option>Talla única</option>
+          </select>
+
+          <label>Precio</label>
+          <input id="precio" type="number" placeholder="00.00">
+
+          <label>Stock</label>
+          <input id="stock" type="number" placeholder="Cantidad">
+
+          <label>Imagen URL</label>
+          <input id="imagen_url" placeholder="https://...">
+
+          <label>Código base</label>
+          <input id="codigo_base" placeholder="Ejm: PLR-OVS">
+
+          <label>Nombre</label>
+          <input id="nombre" placeholder="Nombre del producto">
+
+          <label>Descripción</label>
+          <textarea id="descripcion" rows="3" placeholder="Descripción breve"></textarea>
+
+          <div style="margin-top:10px; display:flex; gap:8px;">
+            <button class="btn btn-ghost" id="btn-gen-code">Generar código</button>
+            <button class="btn btn-primary" id="btn-save-product">Guardar producto</button>
+          </div>
+        </div>
+
+        <div style="background:#061522; padding:12px; border-radius:8px;">
+          <label class="muted">Imagen URL</label>
+          <input id="img-url-input" placeholder="https://...">
+          <button class="btn btn-ghost" id="btn-add-url">Agregar URL</button>
+
+          <label class="muted" style="margin-top:10px;">Subir imagen (PC)</label>
+          <input id="img-file-input" type="file" accept="image/*" style="margin-top:6px;">
+          <button class="btn btn-ghost" id="btn-upload-local">Subir (preview)</button>
+
+          <div id="preview-images" class="images-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: INVENTARIO -->
+    <div id="tab-inv" class="card" style="display:none; margin-top:12px;">
+      <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+        <select id="f_producto_select"></select>
+        <input id="f_talla" placeholder="Talla (S/M/L...)" style="width:120px;">
+        <input id="f_color" placeholder="Color" style="width:140px;">
+        <input id="f_stock" placeholder="Stock" type="number" style="width:100px;">
+        <button class="btn btn-primary" id="btn-add-inv">Agregar / Actualizar</button>
+      </div>
+
+      <div class="filters" style="margin-bottom:10px;">
+        <select id="filter_talla"><option value="">Talla</option></select>
+        <select id="filter_color"><option value="">Color</option></select>
+        <button class="btn btn-ghost" id="btn-reset-filtros">Reset</button>
+      </div>
+
+      <div id="inventario_list"></div>
+    </div>
+
+    <!-- TAB: IMÁGENES -->
+    <div id="tab-images" class="card" style="display:none; margin-top:12px;">
+      <label class="muted">Subir imágenes masivas</label>
+      <input id="images-file" type="file" accept="image/*" multiple>
+      <button class="btn btn-ghost" id="btn-upload-images">Subir seleccionadas</button>
+
+      <div id="images-list" class="images-grid" style="margin-top:12px;"></div>
+    </div>
+
+    <!-- TAB: IMPORT -->
+    <div id="tab-import" class="card" style="display:none; margin-top:12px;">
+      <label class="muted">Subir archivo .xlsx</label>
+      <input id="excel-file-input" type="file" accept=".xlsx" style="display:block; margin-top:8px;">
+      <button class="btn btn-ghost" id="btn-process-excel" style="margin-top:8px;">Procesar</button>
+      <div id="excel-result" style="margin-top:12px;"></div>
+    </div>
+
+    <!-- TAB: EXPORT -->
+    <div id="tab-export" class="card" style="display:none; margin-top:12px;">
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-ghost" id="btn-export-csv">Exportar CSV</button>
+        <button class="btn btn-ghost" id="btn-export-xlsx">Exportar XLSX</button>
+      </div>
+    </div>
+
+    <div style="height:18px"></div>
+
+  </div>
+</div>
+
+<!-- SCRIPT: admin logic (separate file recommended: admin.js) -->
+<script src="admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,1223 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>M&L MUNDO DE HILOS - Catálogo + Admin</title>
+
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; font-family:"Poppins",sans-serif; }
+    body { background:#f2f2f2; color:#222; }
+
+    /* HEADER */
+    header {
+      width:100%; background:white; padding:15px 25px;
+      display:flex; justify-content:space-between; align-items:center;
+      border-bottom:1px solid #ddd; position:fixed; top:0; left:0; z-index:60;
+      box-shadow:0 2px 10px rgba(0,0,0,0.05);
+    }
+    header img { height:60px; transition:0.25s; }
+    header img:hover { transform:scale(1.05); }
+    nav ul { list-style:none; display:flex; gap:18px; align-items:center; }
+    nav ul li a { text-decoration:none; color:#111; font-size:16px; font-weight:500; cursor:pointer; }
+    nav ul li a:hover { color:#007bff; }
+
+    #admin-btn { display:none; }
+
+    /* IMPORTANT: single .section rule used consistently */
+    .section { padding-top:120px; width:100%; min-height:100vh; display:none; text-align:center; animation:fadeIn .28s ease; }
+    .active { display:block; }
+    @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+    /* --- USER MENU (foto + cerrar sesión) --- */
+    #user-box {
+      display:none;
+      position:relative;
+    }
+
+    #user-photo {
+      width:40px;
+      height:40px;
+      border-radius:50%;
+      cursor:pointer;
+      border:2px solid #ddd;
+    }
+
+    #user-menu {
+      display:none;
+      position:absolute;
+      top:48px;
+      right:0;
+      background:white;
+      border:1px solid #ddd;
+      padding:10px;
+      border-radius:8px;
+      width:160px;
+      text-align:left;
+      box-shadow:0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    #user-menu p {
+      font-size:13px;
+      color:#333;
+      word-break:break-all;
+    }
+
+    #user-menu button {
+      margin-top:8px;
+      width:100%;
+      background:#e53935;
+      color:white;
+      border:none;
+      padding:8px;
+      border-radius:6px;
+      cursor:pointer;
+    }
+
+    #user-menu button:hover {
+      opacity:0.85;
+    }
+
+    #inicio h1 { font-size:36px; font-weight:700; margin-top:4px; }
+    #inicio p { margin-top:8px; color:#555; font-size:18px; }
+    .inicio-img { margin-top:20px; width:90%; max-width:900px; border-radius:14px; box-shadow:0 6px 18px rgba(0,0,0,0.12); }
+
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:24px; width:90%; max-width:1200px; margin:22px auto; }
+    .item { background:white; padding:16px; border-radius:12px; cursor:pointer; box-shadow:0 3px 10px rgba(0,0,0,0.08); transition:0.22s; text-align:left; font-size:18px; font-weight:600; }
+    .item:hover { transform:translateY(-6px); box-shadow:0 10px 22px rgba(0,0,0,0.12); }
+    .item img { width:100%; height:190px; object-fit:cover; border-radius:10px; margin-bottom:12px; }
+
+    .subcat-container { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:22px; width:90%; max-width:1200px; margin:22px auto; }
+    .subcat-item { background:white; padding:16px; border-radius:12px; box-shadow:0 3px 12px rgba(0,0,0,0.12); text-align:center; }
+    .subcat-item img { width:100%; height:220px; object-fit:cover; border-radius:12px; margin-bottom:12px; }
+
+    .whatsapp-btn { margin-top:14px; padding:12px 18px; background:#25d366; color:white; border-radius:12px; text-decoration:none; display:inline-block; box-shadow:0 4px 12px rgba(0,0,0,0.12); }
+
+    #cart-icon { position:fixed; top:92px; right:18px; background:#222; color:white; padding:10px 14px; border-radius:999px; cursor:pointer; z-index:70; }
+    #cart-box { position:fixed; top:140px; right:18px; width:340px; background:white; border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,0.12); padding:14px; display:none; z-index:70; }
+
+    /* Admin panel default holder (we'll replace content inside) */
+    #admin-panel { display:none; padding:26px; width:92%; max-width:1200px; margin:26px auto; background:white; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,0.06); text-align:left; }
+
+    /* small utilities */
+    .back-btn { margin-top:18px; cursor:pointer; color:#555; display:inline-block; padding:8px 12px; border-radius:8px; background:#fff; border:1px solid #eee; }
+    /* responsive fixes */
+    @media (max-width:800px){
+      header { padding:12px; }
+      .section { padding-top:140px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex; align-items:center; gap:14px;">
+    <img src="imagenes/myl.png" alt="Logo M&L" />
+    <nav>
+      <ul>
+        <li><a onclick="showSection('inicio')">Inicio</a></li>
+        <li><a onclick="showSection('catalogo')">Catálogo</a></li>
+        <li><a onclick="showSection('contacto')">Contacto</a></li>
+        <li id="admin-btn"><a href="admin.html">Admin</a></li>
+
+      </ul>
+    </nav>
+  </div>
+
+  <!-- AQUÍ SE PONE EL MENU DE LOGIN / FOTO -->
+  <div style="display:flex; gap:10px; align-items:center;">
+    <ul style="list-style:none; display:flex; gap:10px; align-items:center;">
+
+      <li id="btn-login"><a onclick="abrirLogin()">Login</a></li>
+
+      <li id="user-box" style="display:none; position:relative;">
+        <img id="user-photo" src="" 
+             style="width:40px; height:40px; border-radius:50%; cursor:pointer;">
+        
+        <div id="user-menu" 
+             style="display:none; position:absolute; top:48px; right:0;
+                    background:white; border:1px solid #ddd; padding:10px; 
+                    border-radius:8px; width:140px; text-align:left;">
+            <p id="user-email" style="font-size:14px; word-break:break-all;"></p>
+            <button onclick="logout()" 
+                    style="margin-top:8px; width:100%; background:#e53935; 
+                           color:white; border:none; padding:6px; border-radius:6px;">
+              Cerrar sesión
+            </button>
+        </div>
+      </li>
+
+    </ul>
+  </div>
+</header>
+
+<div id="cart-icon" onclick="toggleCart()">🛒 Carrito (<span id="cart-count">0</span>)</div>
+
+<div id="cart-box">
+  <h3>Carrito</h3>
+  <div id="cart-items"></div>
+  <p style="margin-top:10px;font-weight:bold;">Total: S/ <span id="cart-total">0.00</span></p>
+
+  <button onclick="clearCart()" style="width:100%; margin-top:10px;">Vaciar carrito</button>
+  <button onclick="mostrarPagoYape()" style="width:100%; margin-top:10px;">Pagar por Yape 💜</button>
+  <button onclick="mostrarPagoBCP()" style="width:100%; margin-top:10px;">Transferencia BCP 🔵</button>
+  <button onclick="enviarWhatsApp()" style="width:100%; margin-top:10px; background:#25d366; color:white;">Enviar pedido por WhatsApp 💬</button>
+</div>
+
+<!-- INICIO (CORRECTO, SOLO UNO) -->
+<div id="inicio" class="section active">
+  <h1>M&L MUNDO DE HILOS</h1>
+  <p>Ropa juvenil estilo urbano — Calidad garantizada.</p>
+  <img class="inicio-img" src="imagenes/tienda.jpg" alt="Tienda M&L" />
+</div>
+
+<!-- CATALOGO (CORRECTO, SOLO UNO) -->
+<div id="catalogo" class="section">
+
+  <h1>CATÁLOGO</h1>
+  <h2 style="font-size:26px; margin-top:6px;">Prendas</h2>
+
+  <div class="grid">
+    <div class="item" onclick="openSub('sub-sudaderas')"><img src="imagenes/sudadera.jpg" alt="">Sudaderas</div>
+    <div class="item" onclick="openSub('sub-poleras')"><img src="imagenes/polera.jpg" alt="">Poleras</div>
+    <div class="item" onclick="openSub('sub-polos')"><img src="imagenes/polo.jpg" alt="">Polos</div>
+    <div class="item" onclick="openSub('sub-buzos')"><img src="imagenes/buzo.jpg" alt="">Buzos</div>
+    <div class="item" onclick="openSub('sub-joggers')"><img src="imagenes/jogger.jpg" alt="">Joggers</div>
+    <div class="item" onclick="openSub('sub-casacas')"><img src="imagenes/casaca.jpg" alt="">Casacas</div>
+    <div class="item" onclick="openSub('sub-jeans')"><img src="imagenes/jean.jpg" alt="">Jeans</div>
+  </div>
+
+  <h1 style="margin-top:30px;">Diseños Personalizados</h1>
+  <div class="grid">
+    <div class="item" onclick="openSub('sub-personalizados')"><img src="imagenes/personalizado.jpg" alt="">Personalizados</div>
+  </div>
+
+</div>
+
+<!-- SUDADERAS -->
+<div id="sub-sudaderas" class="section">
+  <h1>Sudaderas</h1>
+
+  <div class="grid">
+    <div class="item" onclick="openSub('sudaderas-diseno')">Con diseño</div>
+    <div class="item" onclick="openSub('sudaderas-lisas')">Color entero</div>
+  </div>
+
+  <div class="back-btn" onclick="showSection('catalogo')">⬅ Volver</div>
+</div>
+
+<!-- SUDADERAS — Con diseño -->
+<div id="sudaderas-diseno" class="section">
+  <h1>Sudaderas con diseño</h1>
+
+  <div class="grid">
+    <div class="item" onclick="openSub('sudaderas-diseno-grande')">Diseño grande</div>
+    <div class="item" onclick="openSub('sudaderas-diseno-pequeno')">Diseño pequeño</div>
+  </div>
+
+  <div class="back-btn" onclick="openSub('sub-sudaderas')">⬅ Volver</div>
+</div>
+
+<!-- Sudaderas diseño grande -->
+<div id="sudaderas-diseno-grande" class="section">
+  <h1>Sudaderas diseño grande</h1>
+  <div class="subcat-container" id="sudaderas-diseno-grande-list"></div>
+  <div class="back-btn" onclick="openSub('sudaderas-diseno')">⬅ Volver</div>
+</div>
+
+<!-- Sudaderas diseño pequeño -->
+<div id="sudaderas-diseno-pequeno" class="section">
+  <h1>Sudaderas diseño pequeño</h1>
+  <div class="subcat-container" id="sudaderas-diseno-pequeno-list"></div>
+  <div class="back-btn" onclick="openSub('sudaderas-diseno')">⬅ Volver</div>
+</div>
+
+<!-- Sudaderas lisas -->
+<div id="sudaderas-lisas" class="section">
+  <h1>Sudaderas color entero</h1>
+  <div class="subcat-container" id="sudaderas-lisas-list"></div>
+  <div class="back-btn" onclick="openSub('sub-sudaderas')">⬅ Volver</div>
+</div>
+
+<!-- POLERAS -->
+<div id="sub-poleras" class="section">
+  <h1>Poleras Oversize</h1>
+
+  <div class="grid">
+    <div class="item" onclick="openSub('poleras-diseno')">Con diseño</div>
+    <div class="item" onclick="openSub('poleras-lisas')">Color entero</div>
+  </div>
+
+  <div class="back-btn" onclick="showSection('catalogo')">⬅ Volver</div>
+</div>
+
+<!-- Poleras con diseño -->
+<div id="poleras-diseno" class="section">
+  <h1>Poleras con diseño</h1>
+
+  <div class="grid">
+    <div class="item" onclick="openSub('poleras-diseno-grande')">Diseño grande</div>
+    <div class="item" onclick="openSub('poleras-diseno-pequeno')">Diseño pequeño</div>
+  </div>
+
+  <div class="back-btn" onclick="openSub('sub-poleras')">⬅ Volver</div>
+</div>
+
+<!-- Poleras diseño grande -->
+<div id="poleras-diseno-grande" class="section">
+  <h1>Poleras diseño grande</h1>
+  <div class="subcat-container" id="poleras-diseno-grande-list"></div>
+  <div class="back-btn" onclick="openSub('poleras-diseno')">⬅ Volver</div>
+</div>
+
+<!-- Poleras diseño pequeño -->
+<div id="poleras-diseno-pequeno" class="section">
+  <h1>Poleras diseño pequeño</h1>
+  <div class="subcat-container" id="poleras-diseno-pequeno-list"></div>
+  <div class="back-btn" onclick="openSub('poleras-diseno')">⬅ Volver</div>
+</div>
+
+<!-- Poleras lisas -->
+<div id="poleras-lisas" class="section">
+  <h1>Poleras color entero</h1>
+  <div class="subcat-container" id="poleras-lisas-list"></div>
+  <div class="back-btn" onclick="openSub('sub-poleras')">⬅ Volver</div>
+</div>
+
+<!-- POLOS -->
+<div id="sub-polos" class="section">
+  <h1>Polos</h1>
+  <div class="subcat-container" id="polos-list"></div>
+  <div class="back-btn" onclick="showSection('catalogo')">⬅ Volver</div>
+</div>
+
+<!-- BUZOS -->
+<div id="sub-buzos" class="section">
+  <h1>Buzos</h1>
+
+  <div class="grid">
+    <div class="item" onclick="openSub('buzos-baggie')">Baggie</div>
+    <div class="item" onclick="openSub('buzos-clasicos')">Clásico</div>
+    <div class="item" onclick="openSub('buzos-rectos')">Bota recta</div>
+  </div>
+
+  <div class="back-btn" onclick="showSection('catalogo')">⬅ Volver</div>
+</div>
+
+<div id="buzos-baggie" class="section">
+  <h1>Buzos Baggie</h1>
+  <div class="subcat-container" id="buzos-baggie-list"></div>
+  <div class="back-btn" onclick="openSub('sub-buzos')">⬅ Volver</div>
+</div>
+
+<div id="buzos-clasicos" class="section">
+  <h1>Buzos Clásicos</h1>
+  <div class="subcat-container" id="buzos-clasicos-list"></div>
+  <div class="back-btn" onclick="openSub('sub-buzos')">⬅ Volver</div>
+</div>
+
+<div id="buzos-rectos" class="section">
+  <h1>Buzos bota recta</h1>
+  <div class="subcat-container" id="buzos-rectos-list"></div>
+  <div class="back-btn" onclick="openSub('sub-buzos')">⬅ Volver</div>
+</div>
+
+<!-- JOGGERS -->
+<div id="sub-joggers" class="section">
+  <h1>Joggers</h1>
+  <div class="subcat-container" id="joggers-list"></div>
+  <div class="back-btn" onclick="showSection('catalogo')">⬅ Volver</div>
+</div>
+
+<!-- CASACAS -->
+<div id="sub-casacas" class="section">
+  <h1>Casacas</h1>
+  <div class="subcat-container" id="casacas-list"></div>
+  <div class="back-btn" onclick="showSection('catalogo')">⬅ Volver</div>
+</div>
+
+<!-- JEANS -->
+<div id="sub-jeans" class="section">
+  <h1>Jeans</h1>
+  <div class="subcat-container" id="jeans-list"></div>
+  <div class="back-btn" onclick="showSection('catalogo')">⬅ Volver</div>
+</div>
+
+<!-- PERSONALIZADOS -->
+<div id="sub-personalizados" class="section">
+  <h1>Diseños Personalizados</h1>
+
+  <div class="grid">
+    <div class="item" onclick="openSub('personalizados-estampados')">Estampado básico</div>
+    <div class="item" onclick="openSub('personalizados-premium')">Premium</div>
+  </div>
+
+  <div class="back-btn" onclick="showSection('catalogo')">⬅ Volver</div>
+</div>
+
+<div id="personalizados-estampados" class="section">
+  <h1>Estampados Básicos</h1>
+  <p>Contáctanos para coordinar tu diseño.</p>
+  <div class="back-btn" onclick="openSub('sub-personalizados')">⬅ Volver</div>
+</div>
+
+<div id="personalizados-premium" class="section">
+  <h1>Personalizados Premium</h1>
+  <p>Diseños especiales, logos, y pedidos exclusivos.</p>
+  <div class="back-btn" onclick="openSub('sub-personalizados')">⬅ Volver</div>
+</div>
+
+<!-- CONTACTO -->
+<div id="contacto" class="section">
+  <h1>Contacto</h1>
+  <p><strong>Email:</strong> mylmundodehilos@gmail.com</p>
+  <p><strong>Celular:</strong> 985129836</p>
+  <a class="whatsapp-btn" href="https://wa.me/51985129836" target="_blank">💬 Escríbenos por WhatsApp</a>
+</div>
+
+<!-- MODAL LOGIN -->
+<div id="modal-login" style="
+  position:fixed; top:0; left:0; width:100%; height:100%;
+  background:rgba(0,0,0,0.6); display:none; justify-content:center; align-items:center; z-index:9999;">
+  
+  <div style="background:white; padding:20px; border-radius:12px; width:90%; max-width:360px; text-align:center;">
+    <h2>Iniciar sesión</h2>
+    <button onclick="loginGoogle()" 
+      style="width:100%; padding:12px; margin-top:12px; background:#db4437; color:white; border:none; border-radius:8px;">
+      Iniciar con Google
+    </button>
+
+    <button onclick="loginFacebook()" 
+      style="width:100%; padding:12px; margin-top:12px; background:#1877f2; color:white; border:none; border-radius:8px;">
+      Iniciar con Facebook
+    </button>
+
+    <button onclick="cerrarLogin()" 
+      style="width:100%; padding:10px; margin-top:12px; background:#777; color:white; border:none; border-radius:8px;">
+      Cerrar
+    </button>
+  </div>
+</div>
+
+<!-- MODAL YAPE -->
+<div id="modal-yape" style="
+  position:fixed; top:0; left:0; width:100%; height:100%;
+  background:rgba(0,0,0,0.6); display:none; justify-content:center; align-items:center; z-index:9999;">
+  
+  <div style="background:white; padding:20px; border-radius:12px; width:90%; max-width:360px; text-align:center;">
+    <h2>Pagar por Yape</h2>
+    <p>Monto a pagar: <strong>S/ <span id="yape-total"></span></strong></p>
+
+    <img src="imagenes/yape_q_985129836.png" 
+         style="width:200px; margin:12px auto; border-radius:10px;">
+
+    <h3>985 129 836</h3>
+
+    <button onclick="cerrarYape()" 
+      style="padding:10px 16px; background:#222; color:white; border:none; border-radius:8px;">
+      Cerrar
+    </button>
+  </div>
+</div>
+
+<!-- MODAL BCP -->
+<div id="modal-bcp" style="
+  position:fixed; top:0; left:0; width:100%; height:100%;
+  background:rgba(0,0,0,0.6); display:none; justify-content:center; align-items:center; z-index:9999;">
+  
+  <div style="background:white; padding:20px; border-radius:12px; width:90%; max-width:360px; text-align:center;">
+    <h2>Transferencia BCP</h2>
+
+    <p>Monto a pagar: <strong>S/ <span id="bcp-total"></span></strong></p>
+
+    <p><strong>Cuenta:</strong> 285-92384723-0-12</p>
+    <p><strong>CCI:</strong> 002285009238472301254</p>
+
+    <button onclick="cerrarBCP()" 
+      style="padding:10px 16px; background:#222; color:white; border:none; border-radius:8px;">
+      Cerrar
+    </button>
+  </div>
+</div>
+
+<!-- MODAL PRODUCTO -->
+<div id="modal-producto" style="
+  display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+  background:rgba(0,0,0,0.7); justify-content:center; align-items:center; z-index:9999; padding:15px;">
+  
+  <div style="background:white; padding:16px; border-radius:12px; width:95%; max-width:420px; text-align:center; position:relative;">
+    <span onclick="cerrarModalProducto()" style="position:absolute; top:10px; right:14px; font-size:22px; cursor:pointer;">✖</span>
+
+    <img id="modal-prod-img" src="" style="width:100%; border-radius:10px; max-height:260px; object-fit:cover; margin-bottom:14px;">
+    <h2 id="modal-prod-nombre" style="margin-bottom:10px;"></h2>
+    <p id="modal-prod-precio" style="font-size:20px; font-weight:bold; margin-bottom:12px;"></p>
+    <p id="modal-prod-descripcion" style="color:#333; margin-bottom:14px; font-size:15px;"></p>
+
+    <h4 style="margin-bottom:8px;">Tallas disponibles:</h4>
+    <div id="modal-prod-tallas" style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:12px;"></div>
+
+    <button id="btn-add-cart" onclick="agregarAlCarritoDesdeModal()" style="width:100%; padding:12px; background:#222; color:white; border:none; border-radius:8px; font-size:16px;">
+      Añadir al carrito 🛒
+    </button>
+  </div>
+</div>
+
+<!-- MODAL IMAGEN AMPLIADA -->
+<div id="modal-imagen" style="
+  display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8);
+  justify-content:center; align-items:center; z-index:99999;">
+  
+  <span onclick="cerrarModalImagen()" style="position:absolute; top:20px; right:20px; font-size:30px; color:white; cursor:pointer;">✖</span>
+  <img id="modal-img-ampliada" src="" style="max-width:94%; max-height:90%; border-radius:12px;">
+</div>
+
+<!-- DETALLE EXTENDIDO -->
+<div id="modal-detallado" style="
+  display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6);
+  justify-content:center; align-items:center; padding:15px; z-index:9999;">
+  <div style="background:white; width:95%; max-width:480px; padding:16px; border-radius:12px; position:relative;">
+    <span onclick="cerrarModalDetallado()" style="position:absolute; top:10px; right:14px; font-size:24px; cursor:pointer;">✖</span>
+    <img id="detalle-img" src="" style="width:100%; border-radius:10px; max-height:260px; object-fit:cover; margin-bottom:12px; cursor:pointer;" onclick="abrirImagenAmpliada(this.src)">
+    <h2 id="detalle-nombre" style="margin-bottom:10px;"></h2>
+    <p id="detalle-precio" style="font-size:20px; font-weight:bold; margin-bottom:10px;"></p>
+    <p id="detalle-descripcion" style="color:#444; font-size:15px;"></p>
+    <h4 style="margin-top:14px;">Tallas disponibles:</h4>
+    <div id="detalle-tallas" style="display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;"></div>
+    <button onclick="agregarDetalleAlCarrito()" style="width:100%; padding:12px; margin-top:20px; background:#222; color:white; border:none; border-radius:8px; font-size:16px;">
+      Agregar al carrito 🛒
+    </button>
+  </div>
+</div>
+
+</div>
+
+<!-- SCRIPTS -->
+<!-- Import xlsx for admin import -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<!-- Supabase client -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<!-- Firebase for simple auth controlling admin button -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+
+<!-- Google OAuth -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+
+<!-- Facebook SDK -->
+<script async defer crossorigin="anonymous" src="https://connect.facebook.net/en_US/sdk.js"></script>
+
+<script>
+/* -------------------------
+   BASIC NAV + SECTION CONTROL
+   ------------------------- */
+function showSection(id){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  const el = document.getElementById(id);
+  if(el) el.classList.add('active');
+  window.scrollTo(0,0);
+  // collapse cart when navigating
+  const cartBox = document.getElementById('cart-box');
+  if (cartBox) cartBox.style.display = 'none';
+}
+
+function openSub(id){ showSection(id); }
+function abrirAdmin(){
+  showSection('admin-panel');
+
+  try{
+    if(typeof cargarProductosAdminPro === 'function') cargarProductosAdminPro();
+    if(typeof cargarCategorias === 'function') cargarCategorias();
+  }catch(e){
+    console.warn('abrirAdmin: no pudo invocar cargas admin', e);
+  }
+
+  window.scrollTo(0,0);
+}
+
+/* -------------------------
+   CART (localStorage)
+   ------------------------- */
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+function saveCart(){ localStorage.setItem("cart", JSON.stringify(cart)); }
+
+function addToCart(p){
+  // p expected: { name, price, talla, color, id, img }
+  cart.push(Object.assign({}, p, { qty:1 }));
+  saveCart();
+  renderCart();
+  const cb = document.getElementById("cart-box");
+  if(cb) cb.style.display="block";
+}
+
+function renderCart(){
+  const list = document.getElementById("cart-items");
+  let total = 0;
+  if(list) list.innerHTML = "";
+
+  cart.forEach((item,i)=>{
+    const subtotal = Number(item.price || 0) * item.qty;
+    total += subtotal;
+
+    if(list) list.innerHTML += `
+      <div style="padding:8px 0;border-bottom:1px solid #ddd;">
+        <strong>${item.name}</strong><br>
+        Talla: ${item.talla || '-'} | Color: ${item.color || '-'}<br>
+        S/ ${Number(item.price||0).toFixed(2)} x 
+        <button onclick="changeQty(${i},-1)">-</button>
+        ${item.qty}
+        <button onclick="changeQty(${i},1)">+</button>
+        <br>Subtotal: S/ ${subtotal.toFixed(2)}
+        <br><button onclick="removeItem(${i})" style="background:#e53935;color:white;border:none;padding:6px;margin-top:6px;">Eliminar</button>
+      </div>
+    `;
+  });
+
+  const cartCountEl = document.getElementById("cart-count");
+  if(cartCountEl) cartCountEl.innerText = cart.reduce((a,b)=>a+b.qty,0);
+  const cartTotalEl = document.getElementById("cart-total");
+  if(cartTotalEl) cartTotalEl.innerText = total.toFixed(2);
+}
+
+function changeQty(i,v){
+  if(!cart[i]) return;
+  cart[i].qty += v;
+  if(cart[i].qty <= 0) cart.splice(i,1);
+  saveCart(); renderCart();
+}
+
+function removeItem(i){ cart.splice(i,1); saveCart(); renderCart(); }
+function clearCart(){ cart=[]; saveCart(); renderCart(); }
+function toggleCart(){
+  const c=document.getElementById("cart-box");
+  if(!c) return;
+  c.style.display = c.style.display==="block"?"none":"block";
+}
+renderCart();
+
+/* -------------------------
+   WhatsApp order
+   ------------------------- */
+function enviarWhatsApp(){
+  if(cart.length===0){ alert("Carrito vacío"); return; }
+
+  let msg = "🧾 *PEDIDO M&L*%0A%0A";
+  cart.forEach(item=>{
+    msg += `• *${item.name}*%0A`;
+    msg += `  Talla: ${item.talla || '-'}%0A`;
+    msg += `  Color: ${item.color || '-'}%0A`;
+    msg += `  Cant: ${item.qty}%0A`;
+    msg += `  Precio unit: S/ ${Number(item.price||0).toFixed(2)}%0A%0A`;
+  });
+
+  const total = cart.reduce((s,i)=> s + (Number(i.price||0)*i.qty), 0).toFixed(2);
+  msg += `*Total: S/ ${total}*%0A%0A`;
+  const phone = "51985129836"; // reemplaza si necesitas otro
+  const url = `https://wa.me/${phone}?text=${msg}`;
+  window.open(url, '_blank');
+}
+
+/* -------------------------
+   Pago modals helpers
+   ------------------------- */
+function mostrarPagoYape(){
+  const total = cart.reduce((s,i)=> s + (Number(i.price||0)*i.qty), 0).toFixed(2);
+  const el = document.getElementById('yape-total');
+  if(el) el.innerText = total;
+  const modal = document.getElementById('modal-yape');
+  if(modal) modal.style.display = 'flex';
+}
+function cerrarYape(){ const m=document.getElementById('modal-yape'); if(m) m.style.display = 'none'; }
+
+function mostrarPagoBCP(){
+  const total = cart.reduce((s,i)=> s + (Number(i.price||0)*i.qty), 0).toFixed(2);
+  const el = document.getElementById('bcp-total');
+  if(el) el.innerText = total;
+  const modal = document.getElementById('modal-bcp');
+  if(modal) modal.style.display = 'flex';
+}
+function cerrarBCP(){ const m=document.getElementById('modal-bcp'); if(m) m.style.display = 'none'; }
+
+/* -------------------------
+   Modals open/close
+   ------------------------- */
+function abrirLogin(){ const m=document.getElementById('modal-login'); if(m) m.style.display = 'flex'; }
+function cerrarLogin(){ const m=document.getElementById('modal-login'); if(m) m.style.display = 'none'; }
+
+function cerrarModalProducto(){ const m=document.getElementById('modal-producto'); if(m) m.style.display = 'none'; }
+function abrirModalProducto(){ const m=document.getElementById('modal-producto'); if(m) m.style.display = 'flex'; }
+
+function abrirImagenAmpliada(src){ const img=document.getElementById('modal-img-ampliada'); if(img) img.src = src; const m=document.getElementById('modal-imagen'); if(m) m.style.display = 'flex'; }
+function cerrarModalImagen(){ const m=document.getElementById('modal-imagen'); if(m) m.style.display = 'none'; }
+
+function cerrarModalDetallado(){ const m=document.getElementById('modal-detallado'); if(m) m.style.display = 'none'; }
+function abrirModalDetallado(){ const m=document.getElementById('modal-detallado'); if(m) m.style.display = 'flex'; }
+
+/* -------------------------
+   Helpers producto -> carrito
+   ------------------------- */
+function agregarAlCarritoDesdeModal(){
+  const nombreEl = document.getElementById('modal-prod-nombre');
+  const precioEl = document.getElementById('modal-prod-precio');
+  const nombre = nombreEl ? nombreEl.innerText : 'Producto';
+  const precioText = precioEl ? precioEl.innerText : 'S/0';
+  const price = Number((precioText.replace('S/','')||0).trim());
+  const tallaEl = document.querySelector('#modal-prod-tallas .selected');
+  const talla = tallaEl ? tallaEl.dataset.value : '';
+  const color = '';
+  addToCart({ name:nombre, price, talla, color });
+  cerrarModalProducto();
+}
+
+/* -------------------------
+   ADMIN PRO JS (SUPABASE + logic) - CORREGIDO
+   ------------------------- */
+
+const SUPABASE_URL = "https://unkjmzpbgbmbkbeydjno.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVua2ptenBiZ2JtYmtiZXlkam5vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjMzNDI4ODIsImV4cCI6MjA3ODkxODg4Mn0.pWizWsFhCnON9mu9SWQQU52ZsBtEGC4RaEbifa49b1Q";
+
+
+// Inicializamos el client de supabase en la variable `sb` para evitar colisiones.
+const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+(function(){
+  // Estado interno del admin
+  const state = {
+    page: 1,
+    perPage: 12,
+    total: 0,
+    productos: [],
+    categorias: [],
+    filtroCategoria: '',
+    searchQuery: '',
+    currentEditId: null,
+    previewImages: [] // mezcla de strings(URL) y { local:true, file, url }
+  };
+
+  const fmt = n => Number(n||0).toFixed(2);
+
+  /* -------------------------
+     Helpers UI y tabs
+     ------------------------- */
+  window.showAdminTab = function(id){
+    document.querySelectorAll('#admin-panel .admin-tab-pro').forEach(el=> el.style.display='none');
+    const el = document.getElementById(id);
+    if(el) el.style.display = 'block';
+
+    // marcar botones (simple)
+    ['t-list','t-new','t-import','t-images'].forEach(btnId=>{
+      const b = document.getElementById(btnId);
+      if(!b) return;
+      b.style.background = (btnId === ('t-'+id.split('-')[1])) ? '#072029' : 'transparent';
+    });
+
+    if(id === 'tab-list') cargarProductosAdminPro();
+    if(id === 'tab-new') cargarCategorias();
+    if(id === 'tab-images') listarImagesStorage();
+  };
+
+  // Inputs globales
+  const adminSearchEl = document.getElementById('admin-search');
+  if(adminSearchEl) adminSearchEl.addEventListener('input', e=>{
+    state.searchQuery = e.target.value.trim();
+    state.page = 1;
+    cargarProductosAdminPro();
+  });
+
+  const adminFiltroEl = document.getElementById('admin-filtro-categoria');
+  if(adminFiltroEl) adminFiltroEl.addEventListener('change', e=>{
+    state.filtroCategoria = e.target.value;
+    state.page = 1;
+    cargarProductosAdminPro();
+  });
+
+  /* -------------------------
+     Cargar categorías (llenar select y estado)
+     ------------------------- */
+  async function cargarCategorias(){
+    try{
+      if(!sb) return;
+      const { data, error } = await sb.from('productos').select('categoria').neq('categoria', null);
+      if(error) { console.warn('cargarCategorias error', error); return; }
+      const set = new Set();
+      (data||[]).forEach(r => { if(r.categoria) set.add(r.categoria); });
+      state.categorias = Array.from(set).sort();
+      const filtro = document.getElementById('admin-filtro-categoria');
+      if(filtro){
+        const options = state.categorias.map(c => `<option value="${c}">${c}</option>`).join('');
+        filtro.innerHTML = `<option value="">Todas categorías</option>` + options;
+      }
+    }catch(err){
+      console.error('cargarCategorias', err);
+    }
+  }
+
+  /* -------------------------
+     PAGINACIÓN
+     ------------------------- */
+  window.prevPage = function(){
+    if(state.page > 1){ state.page--; cargarProductosAdminPro(); }
+  };
+  window.nextPage = function(){
+    const maxPage = Math.max(1, Math.ceil(state.total / state.perPage));
+    if(state.page < maxPage){ state.page++; cargarProductosAdminPro(); }
+  };
+
+  /* -------------------------
+     Cargar productos (listado) - soporta búsqueda local y paginado server-side
+     ------------------------- */
+  async function cargarProductosAdminPro(){
+    const tbody = document.getElementById('admin-tbody');
+    if(!tbody) return;
+    tbody.innerHTML = `<tr><td colspan="8" style="padding:18px; text-align:center; color:#9fb7d8;">Cargando...</td></tr>`;
+
+    try{
+      if(!sb) throw new Error('Supabase no inicializado');
+
+      // Si hay búsqueda, traemos todo y filtramos (es más flexible)
+      if(state.searchQuery){
+        const q = `%${state.searchQuery}%`;
+        const { data, error } = await sb
+          .from('productos')
+          .select('*')
+          .or(`nombre.ilike.${q},codigo.ilike.${q},categoria.ilike.${q}`)
+          .order('id', { ascending: false });
+
+        if(error) throw error;
+        let list = data || [];
+        if(state.filtroCategoria) list = list.filter(p => p.categoria === state.filtroCategoria);
+        state.total = list.length;
+        state.productos = paginate(list, state.page, state.perPage);
+        renderTabla();
+        return;
+      }
+
+      // Si no hay búsqueda, usamos range/paginación server-side
+      let query = sb.from('productos').select('*', { count: 'exact' }).order('id', { ascending: false });
+      if(state.filtroCategoria) query = query.eq('categoria', state.filtroCategoria);
+      const from = (state.page - 1) * state.perPage;
+      const to = from + state.perPage - 1;
+      const { data, count, error } = await query.range(from, to);
+      if(error) throw error;
+      state.productos = data || [];
+      state.total = count || (data||[]).length;
+      renderTabla();
+    }catch(err){
+      console.error('cargarProductosAdminPro', err);
+      if(tbody) tbody.innerHTML = `<tr><td colspan="8" style="padding:18px; text-align:center; color:#f88;">Error cargando</td></tr>`;
+    }
+  }
+
+  function paginate(arr, page, per){
+    const start = (page-1)*per; return arr.slice(start, start+per);
+  }
+
+  function renderTabla(){
+    const tbody = document.getElementById('admin-tbody');
+    if(!tbody) return;
+    tbody.innerHTML = '';
+    (state.productos||[]).forEach(prod=>{
+      const img = (prod.imagenes && prod.imagenes.length) ? prod.imagenes[0] : (prod.imagen || '');
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td style="padding:8px;"><img src="${img}" class="preview-img" onerror="this.style.opacity=0.5"></td>
+        <td style="padding:8px;">${escapeHtml(prod.nombre||'')}</td>
+        <td style="padding:8px;">${escapeHtml(prod.codigo||'')}</td>
+        <td style="padding:8px;">${escapeHtml(prod.categoria||'')}</td>
+        <td style="padding:8px;">${escapeHtml(prod.tallas||'')}</td>
+        <td style="padding:8px;">${escapeHtml(prod.colores||'')}</td>
+        <td style="padding:8px; text-align:right;">S/ ${fmt(prod.precio)}</td>
+        <td style="padding:8px; text-align:center;">
+          <button onclick="abrirEditar(${prod.id})" class="small" style="margin-right:6px; background:#2563eb; color:white;">Editar</button>
+          <button onclick="confirmEliminar(${prod.id})" class="small" style="background:#ef4444;color:white;">Borrar</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    const pager = document.getElementById('admin-pager');
+    if(pager) pager.innerHTML = `Mostrando ${state.total} productos — página ${state.page}`;
+    const cnt = document.getElementById('admin-count');
+    if(cnt) cnt.innerText = state.total;
+  }
+
+  function escapeHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  /* -------------------------
+     Editar producto (cargar datos al form)
+     ------------------------- */
+  window.abrirEditar = async function(id){
+    try{
+      if(!sb) throw new Error('Supabase no inicializado');
+      const { data, error } = await sb.from('productos').select('*').eq('id', id).single();
+      if(error) throw error;
+      state.currentEditId = id;
+      showAdminTab('tab-new');
+      document.getElementById('pro-nombre').value = data.nombre || '';
+      document.getElementById('pro-desc').value = data.descripcion || data.desc || '';
+      document.getElementById('pro-precio').value = data.precio || '';
+      document.getElementById('pro-codigo').value = data.codigo || '';
+      document.getElementById('pro-categoria').value = data.categoria || '';
+      document.getElementById('pro-tallas').value = data.tallas || '';
+      document.getElementById('pro-colores').value = data.colores || '';
+      state.previewImages = data.imagenes || (data.imagen ? [data.imagen] : []);
+      renderPreviewImages();
+    }catch(err){
+      console.error('abrirEditar', err);
+      alert('No se pudo cargar producto para editar. Revisa consola.');
+    }
+  };
+
+  /* -------------------------
+     Confirm / eliminar
+     ------------------------- */
+  window.confirmEliminar = function(id){
+    if(confirm('Confirmar eliminar producto #' + id + ' ?')) eliminarProducto(id);
+  };
+
+  async function eliminarProducto(id){
+    try{
+      if(!sb) throw new Error('Supabase no inicializado');
+      const { error } = await sb.from('productos').delete().eq('id', id);
+      if(error) throw error;
+      alert('Producto eliminado');
+      cargarProductosAdminPro();
+    }catch(err){
+      console.error('eliminarProducto', err);
+      alert('Error al eliminar. Revisa consola.');
+    }
+  }
+  window.eliminarProducto = eliminarProducto;
+
+  /* -------------------------
+     Generar código automático
+     ------------------------- */
+  window.generarCodigoAuto = function(){
+    const r = Math.floor(Math.random()*900+100);
+    const code = 'ML' + Date.now().toString().slice(-6) + '-' + r;
+    const el = document.getElementById('pro-codigo');
+    if(el) el.value = code;
+  };
+
+  /* -------------------------
+     Preview imágenes (URL y files)
+     ------------------------- */
+  window.agregarImagenURL = function(){
+    const url = document.getElementById('img-url-input').value.trim();
+    if(!url){ alert('Coloca una URL'); return; }
+    state.previewImages.push(url);
+    document.getElementById('img-url-input').value = '';
+    renderPreviewImages();
+  };
+
+  window.subirImagenesPreview = function(){
+    const input = document.getElementById('img-file-input');
+    if(!input || !input.files || input.files.length===0){ alert('Selecciona archivos'); return; }
+    Array.from(input.files).forEach(f=>{
+      const url = URL.createObjectURL(f);
+      state.previewImages.push({ local:true, file:f, url });
+    });
+    renderPreviewImages();
+  };
+
+  function renderPreviewImages(){
+    const cont = document.getElementById('preview-images');
+    if(!cont) return;
+    cont.innerHTML = '';
+    state.previewImages.forEach((img, idx)=>{
+      const src = (typeof img === 'string') ? img : img.url;
+      const wrap = document.createElement('div');
+      wrap.style.position = 'relative';
+      wrap.style.width = '80px';
+      wrap.style.height = '80px';
+      wrap.style.borderRadius = '6px';
+      wrap.style.overflow = 'hidden';
+      wrap.style.border = '1px solid #12212a';
+      wrap.style.background = '#07111a';
+      wrap.innerHTML = `
+        <img src="${src}" style="width:100%; height:100%; object-fit:cover;">
+        <button data-idx="${idx}" style="position:absolute; top:4px; right:4px; background:#ef4444; color:white; border:none; padding:4px 6px; border-radius:6px; cursor:pointer;">x</button>
+      `;
+      cont.appendChild(wrap);
+    });
+
+    // attach listeners for delete buttons
+    cont.querySelectorAll('button[data-idx]').forEach(btn=>{
+      btn.addEventListener('click', e=>{
+        const idx = Number(e.currentTarget.dataset.idx);
+        const item = state.previewImages[idx];
+        if(item && item.local && item.url) URL.revokeObjectURL(item.url);
+        state.previewImages.splice(idx,1);
+        renderPreviewImages();
+      });
+    });
+  }
+
+  /* -------------------------
+     Upload previews to storage (used when saving)
+     ------------------------- */
+  async function uploadPreviewImagesToStorage(previews){
+    const uploaded = [];
+    const bucket = 'productos-images';
+    if(!sb) return uploaded;
+    for(const p of previews){
+      if(typeof p === 'string'){ uploaded.push(p); continue; }
+      if(p.local && p.file){
+        try{
+          const path = `productos/${Date.now()}_${Math.random().toString(36).slice(2,9)}_${p.file.name}`;
+          const { data, error } = await sb.storage.from(bucket).upload(path, p.file, { cacheControl:'3600', upsert:false });
+          if(error){ console.warn('upload error', error); continue; }
+          const publicURL = sb.storage.from(bucket).getPublicUrl(path).publicURL;
+          uploaded.push(publicURL);
+        }catch(err){
+          console.error('subir preview', err);
+        }
+      }
+    }
+    return uploaded;
+  }
+
+  /* -------------------------
+     Guardar nuevo producto / actualizar
+     ------------------------- */
+  window.guardarNuevoProducto = async function(){
+    const nombre = document.getElementById('pro-nombre').value.trim();
+    const descripcion = document.getElementById('pro-desc').value.trim();
+    const precio = parseFloat(document.getElementById('pro-precio').value) || 0;
+    const codigo = document.getElementById('pro-codigo').value.trim();
+    const categoria = document.getElementById('pro-categoria').value.trim();
+    const tallas = document.getElementById('pro-tallas').value.trim();
+    const colores = document.getElementById('pro-colores').value.trim();
+
+    if(!nombre || !precio){ alert('Completa al menos nombre y precio'); return; }
+
+    const imagenesURLs = await uploadPreviewImagesToStorage(state.previewImages);
+
+    try{
+      if(!sb) throw new Error('Supabase no inicializado');
+
+      if(state.currentEditId){
+        const { error } = await sb.from('productos').update({
+          nombre, descripcion, precio, codigo, categoria, tallas, colores, imagenes: imagenesURLs
+        }).eq('id', state.currentEditId);
+        if(error) throw error;
+        alert('Producto actualizado');
+        state.currentEditId = null;
+      } else {
+        const { error } = await sb.from('productos').insert([{
+          codigo, nombre, descripcion, precio, categoria, tallas, colores, imagenes: imagenesURLs
+        }]);
+        if(error) throw error;
+        alert('Producto creado');
+      }
+      // limpiar form y previews
+      ['pro-nombre','pro-desc','pro-precio','pro-codigo','pro-categoria','pro-tallas','pro-colores'].forEach(id=>{
+        const el = document.getElementById(id); if(el) el.value = '';
+      });
+      state.previewImages.forEach(p=>{ if(p && p.local && p.url) URL.revokeObjectURL(p.url); });
+      state.previewImages = [];
+      renderPreviewImages();
+      cargarProductosAdminPro();
+    }catch(err){
+      console.error('guardarNuevoProducto', err);
+      alert('Error al guardar producto. Revisa la consola.');
+    }
+  };
+
+  /* -------------------------
+     Importar Excel (.xlsx)
+     ------------------------- */
+  window.procesarExcel = function(){
+    const input = document.getElementById('excel-file-input');
+    const out = document.getElementById('excel-result');
+    if(!input || !input.files || input.files.length===0){ alert('Selecciona un .xlsx'); return; }
+    const file = input.files[0];
+    const reader = new FileReader();
+    if(out) out.innerHTML = 'Procesando.';
+    reader.onload = async (e) => {
+      try{
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type:'array' });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet);
+        let log = '';
+        for(const row of rows){
+          const codigo = row['Codigo'] || row['codigo'] || '';
+          const nombre = row['Nombre'] || row['nombre'] || row['Name'] || '';
+          const precio = parseFloat(row['Precio'] || row['precio'] || 0) || 0;
+          const categoria = row['Categoria'] || row['categoria'] || '';
+          const tallas = row['Tallas'] || row['tallas'] || '';
+          const colores = row['Colores'] || row['colores'] || '';
+          try{
+            if(!sb) throw new Error('Supabase no inicializado');
+            const { error } = await sb.from('productos').insert([{
+              codigo, nombre, precio, categoria, tallas, colores
+            }]);
+            if(error){
+              log += `<div style="color:#f88;">❌ ${nombre || codigo}: ${error.message}</div>`;
+            } else {
+              log += `<div style="color:#9fb7d8;">✔️ ${nombre || codigo} importado</div>`;
+            }
+          }catch(err){
+            log += `<div style="color:#f88;">❌ ${nombre || codigo}: excepción</div>`;
+          }
+        }
+        if(out) out.innerHTML = log;
+        cargarProductosAdminPro();
+      }catch(err){
+        console.error('procesarExcel', err);
+        if(out) out.innerHTML = '<div style="color:#f88;">Error procesando archivo</div>';
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
+  /* -------------------------
+     Exportar CSV
+     ------------------------- */
+  window.exportarCSV = async function(){
+    try{
+      if(!sb) throw new Error('Supabase no inicializado');
+      const { data, error } = await sb.from('productos').select('*');
+      if(error) throw error;
+      const rows = data || [];
+      if(rows.length === 0) { alert('No hay productos'); return; }
+      const headers = Object.keys(rows[0]);
+      const csvRows = rows.map(r=> headers.map(h=> `"${String(r[h]||'').replace(/"/g,'""')}"`).join(','));
+      const csv = [ headers.join(','), ...csvRows ].join('\n');
+      const blob = new Blob([csv], { type:'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'productos_export.csv'; document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    }catch(err){
+      console.error('exportarCSV', err);
+      alert('Error exportando CSV');
+    }
+  };
+
+  /* -------------------------
+     Subir imágenes masivas (tab images)
+     ------------------------- */
+  window.subirImagenesMasivas = async function(){
+    const input = document.getElementById('images-file');
+    if(!input || !input.files || input.files.length===0){ alert('Selecciona imágenes'); return; }
+    const files = Array.from(input.files);
+    const bucket = 'productos-images';
+    const uploaded = [];
+    if(!sb) return;
+    for(const f of files){
+      try{
+        const path = `productos/${Date.now()}_${Math.random().toString(36).slice(2,9)}_${f.name}`;
+        const { data, error } = await sb.storage.from(bucket).upload(path, f, { cacheControl:'3600', upsert:false });
+        if(error){ console.warn('upload error', error); continue; }
+        const publicURL = sb.storage.from(bucket).getPublicUrl(path).publicURL;
+        uploaded.push(publicURL);
+      }catch(err){
+        console.error('subirImagenesMasivas', err);
+      }
+    }
+    if(uploaded.length>0){
+      const listEl = document.getElementById('images-list');
+      uploaded.forEach(u=>{
+        const img = document.createElement('img');
+        img.src = u; img.style.width='80px'; img.style.height='80px'; img.style.objectFit='cover'; img.style.borderRadius='8px';
+        if(listEl) listEl.appendChild(img);
+      });
+    }
+  };
+
+  window.listarImagesStorage = async function(){
+    // optional: listar imágenes del bucket (si lo quieres, implementar)
+  };
+
+  window.vaciarCacheAdmin = function(){ cargarProductosAdminPro(); cargarCategorias(); };
+
+  window.cargarProductosAdminPro = cargarProductosAdminPro;
+  window.cargarCategorias = cargarCategorias;
+  // init
+  cargarCategorias();
+  cargarProductosAdminPro();
+
+})(); // end admin IIFE
+</script>
+
+<!-- AHORA SÍ VA TU SCRIPT DE FIREBASE AUTH -->
+<script>
+firebase.initializeApp({
+  apiKey:"AIzaSyBh5KPzXw5m83VyX0GcdCV5WqQ13R_6jjQ",
+  authDomain:"ml-hilos.firebaseapp.com",
+  projectId:"ml-hilos",
+  storageBucket:"ml-hilos.appspot.com",
+  messagingSenderId:"977392556134",
+  appId:"1:977392556134:web:fed9386d1f3782e822b5a7"
+});
+
+// LOGIN GOOGLE
+function loginGoogle(){
+  firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider())
+    .then(()=>cerrarLogin())
+    .catch(e=>console.error(e));
+}
+
+// LOGIN FACEBOOK
+function loginFacebook(){
+  firebase.auth().signInWithPopup(new firebase.auth.FacebookAuthProvider())
+    .then(()=>cerrarLogin())
+    .catch(e=>console.error(e));
+}
+
+// 🔥 CONTROL DE SESIÓN
+firebase.auth().onAuthStateChanged(user=>{
+  const adminBtn   = document.getElementById("admin-btn");
+  const adminPanel = document.getElementById("admin-panel");
+
+  const btnLogin = document.getElementById("btn-login");
+  const userBox  = document.getElementById("user-box");
+  const userPhoto = document.getElementById("user-photo");
+  const userMenu  = document.getElementById("user-menu");
+  const userEmail = document.getElementById("user-email");
+
+  if(user){
+
+    // Mostrar datos de usuario
+    if(btnLogin) btnLogin.style.display = "none";
+    if(userBox) userBox.style.display = "block";
+
+    if(userPhoto) userPhoto.src = user.photoURL || "https://ui-avatars.com/api/?name=" + user.email;
+    if(userEmail) userEmail.innerText = user.email;
+
+    if(userPhoto) userPhoto.onclick = ()=>{
+      if(userMenu) userMenu.style.display = userMenu.style.display==="block" ? "none" : "block";
+    };
+
+    // ⭐ Mostrar botón admin SOLO si es el admin real
+    if(user.email === "mylmundodehilos@gmail.com"){
+      if(adminBtn) adminBtn.style.display = "block";
+    } else {
+      if(adminBtn) adminBtn.style.display = "none";
+      if(adminPanel) adminPanel.style.display = "none";
+      if(adminPanel) adminPanel.classList.remove("active");
+    }
+
+  } else {
+    // Usuario no logueado
+    if(btnLogin) btnLogin.style.display = "block";
+    if(userBox) userBox.style.display = "none";
+    if(adminBtn) adminBtn.style.display = "none";
+
+    if(adminPanel) adminPanel.style.display = "none";
+    if(adminPanel) adminPanel.classList.remove("active");
+  }
+});
+
+// 🔥 LOGOUT
+function logout(){
+  firebase.auth().signOut().then(()=>{
+    const um = document.getElementById("user-menu"); if(um) um.style.display = "none";
+    showSection("inicio");
+  });
+}
+</script>
+
+</body>
+</html>
